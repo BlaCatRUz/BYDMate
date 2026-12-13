@@ -119,6 +119,15 @@ class HudArming(
     @Volatile var asFound: Int? = null
         private set
 
+    /**
+     * DiLink 3.0 without the SOME/IP gateway: the HUD layout fid is set-only there (it reads
+     * back -10011, "wrong direction"), so the as-found layout can never be known. byd-dashcast
+     * writes layout 3 at navigation start on that platform without reading it first, and the
+     * glass draws nothing without it. When set, such a layout is written on every arm and left
+     * as it is on disarm; a readable layout keeps the put-back rules above.
+     */
+    @Volatile var writeOnlyLayout: Boolean = false
+
     /** Where the product lines go; tests collect them. */
     internal var log: (String) -> Unit = { Log.i(TAG, it) }
 
@@ -270,10 +279,14 @@ class HudArming(
     internal fun needsRearm(s: Status): Boolean = s.navi.value !in NAVI_HELD || layoutWritable(s)
 
     /** The layout is written only where it can be put back, is not 3 yet, and the cluster is
-     *  not fullscreen. An unreadable layout is not "not 3": nothing is known about it. */
+     *  not fullscreen. An unreadable layout is not "not 3": nothing is known about it.
+     *  Exception: with [writeOnlyLayout] set, a layout that answers "wrong direction" (a set-only
+     *  fid, as on the DiLink 3.0 Han EV) is written on every arm and never put back. */
     private fun layoutWritable(s: Status): Boolean {
+        if (s.cluster.value == CLUSTER_FULLSCREEN) return false
+        if (writeOnlyLayout && isWriteOnly(s.screen)) return true
         val screen = s.screen.value ?: return false
-        return asFound != null && screen != LAYOUT_NAVI && s.cluster.value != CLUSTER_FULLSCREEN
+        return asFound != null && screen != LAYOUT_NAVI
     }
 
     /** The SDK call; a null answer from a daemon that is alive means it predates the call. */
@@ -429,6 +442,13 @@ class HudArming(
 
         const val NAVI_ARMED = 2
         const val NAVI_CLOSED = 4
+        /** Autoservice "wrong direction": the fid is set-only. Seen both as a read status and as
+         *  the value of a read that answered 0 (DiLink 3.0 Han EV). */
+        const val WRONG_DIRECTION = -10011
+
+        /** True when [r] says the fid can be written but never read back. */
+        fun isWriteOnly(r: FidRead): Boolean =
+            r.status == WRONG_DIRECTION || (r.status == 0 && r.raw == WRONG_DIRECTION)
         /** OpenBYD re-arms on anything else: 621 is the status the SOME/IP path reports. */
         val NAVI_HELD = setOf(NAVI_ARMED, 621)
         const val LAYOUT_NAVI = 3

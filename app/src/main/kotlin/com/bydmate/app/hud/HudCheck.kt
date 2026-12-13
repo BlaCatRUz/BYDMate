@@ -216,6 +216,8 @@ class HudCheck @Inject constructor(
 
     private suspend fun steps(run: Run) {
         val gateway = gatewayPresent()
+        // DiLink 3.0: no gateway, and the HUD layout is set-only; write it blind like byd-dashcast.
+        run.arming.writeOnlyLayout = !gateway
         census(run, gateway)
         HudIconLoader.init(context)
 

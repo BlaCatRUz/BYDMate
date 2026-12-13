@@ -193,6 +193,51 @@ class HudArmingTest {
         assertFalse(sentinel.calls.any { it.startsWith("set 1023/") })
     }
 
+    @Test fun `write-only layout is written blind on every arm and never put back`() = runTest {
+        // DiLink 3.0 Han EV: the read answers 0 with the value -10011.
+        val car = FakeCar().apply { state[HudArming.SCREEN] = HudArming.WRONG_DIRECTION }
+        val a = arming(car).apply { writeOnlyLayout = true }
+        val r = a.arm()
+        assertNull(a.asFound)
+        assertTrue(car.calls.contains("set 1023/1276174357=3"))
+        assertTrue(r.describe().contains("screen rc=1"))
+        // The car keeps answering -10011, so the next look arms again and writes the layout again.
+        car.state[HudArming.SCREEN] = HudArming.WRONG_DIRECTION
+        car.calls.clear()
+        assertTrue(a.recheck().rearm != null)
+        assertTrue(car.calls.contains("set 1023/1276174357=3"))
+        car.calls.clear()
+        a.disarm()
+        assertFalse(car.calls.any { it.startsWith("set 1023/") })
+    }
+
+    @Test fun `write-only layout answered as a read error is written blind too`() = runTest {
+        val car = FakeCar().apply { readErrors[HudArming.SCREEN] = HudArming.WRONG_DIRECTION }
+        arming(car).apply { writeOnlyLayout = true }.arm()
+        assertTrue(car.calls.contains("set 1023/1276174357=3"))
+    }
+
+    @Test fun `write-only layout stays out while the cluster is fullscreen`() = runTest {
+        val car = FakeCar().apply {
+            state[HudArming.SCREEN] = HudArming.WRONG_DIRECTION
+            state[HudArming.CLUSTER] = 4
+        }
+        arming(car).apply { writeOnlyLayout = true }.arm()
+        assertFalse(car.calls.any { it.startsWith("set 1023/") })
+    }
+
+    @Test fun `write-only flag does not touch a readable layout or other sentinels`() = runTest {
+        val sentinel = FakeCar().apply { state[HudArming.SCREEN] = 65535 }
+        arming(sentinel).apply { writeOnlyLayout = true }.arm()
+        assertFalse(sentinel.calls.any { it.startsWith("set 1023/") })
+
+        val readable = FakeCar()
+        val a = arming(readable).apply { writeOnlyLayout = true }
+        a.arm()
+        assertEquals(1, a.asFound)
+        assertEquals(1, readable.calls.count { it == "set 1023/1276174357=3" })
+    }
+
     @Test fun `layout kept by an unfinished session is the one restored`() = runTest {
         prefs.edit().putInt(HudArming.KEY_AS_FOUND, 1).commit()
         val car = FakeCar().apply { state[HudArming.SCREEN] = 3 }   // our 3 from before the kill
