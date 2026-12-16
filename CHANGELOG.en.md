@@ -8,6 +8,16 @@ Full releases with APK builds: <https://github.com/AndyShaman/BYDMate/releases>.
 
 ## [Unreleased]
 
+## [5.0.1.1] - 2026-12-16
+
+Unofficial build of the BlaCatRUz/BYDMate fork, based on BYDMate 5.0.1.
+
+### Added
+- Navigation on the instrument cluster on DiLink 3.0 (trinket platform, Android 10): the app now requests the cluster display itself, because these cars have none until it is asked for. Verified on a BYD Han EV 2023 in both projection modes.
+
+### Changed
+- App updates are checked in the fork's releases: this build is signed with a different key, so an APK from the original project cannot be installed over it.
+
 ## [5.0.1] - 2026-12-13
 
 ### Added
@@ -361,7 +371,8 @@ Full releases with APK builds: <https://github.com/AndyShaman/BYDMate/releases>.
 - Maneuver arrow on HUD and cluster: clears properly after passing a turn and no longer disappears while stopped when the navigator is quiet (#294, #301).
 - Floating widget on cars where the cluster and projection displays run as separate apps (Leopard 8, DiLink 5.1): their background windows are no longer treated as foreground app switches on the center screen (#303).
 
-[Unreleased]: https://github.com/AndyShaman/BYDMate/compare/v5.0.1...HEAD
+[Unreleased]: https://github.com/BlaCatRUz/BYDMate/compare/v5.0.1.1...HEAD
+[5.0.1.1]: https://github.com/BlaCatRUz/BYDMate/compare/v5.0.1...v5.0.1.1
 [5.0.1]: https://github.com/AndyShaman/BYDMate/compare/v5.0.0...v5.0.1
 [5.0.0]: https://github.com/AndyShaman/BYDMate/compare/v4.7.1...v5.0.0
 [4.7.1]: https://github.com/AndyShaman/BYDMate/compare/v4.7.0...v4.7.1

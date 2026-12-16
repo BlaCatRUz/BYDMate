@@ -8,6 +8,16 @@
 
 ## [Unreleased]
 
+## [5.0.1.1] - 2026-12-16
+
+Неофициальная сборка форка BlaCatRUz/BYDMate на основе BYDMate 5.0.1.
+
+### Новое
+- Вывод навигации на приборку на DiLink 3.0 (платформа trinket, Android 10): приложение само включает экран приборки, которого на этих машинах нет, пока его не запросят. Проверено на BYD Han EV 2023 в обоих режимах вывода.
+
+### Изменено
+- Обновления приложения проверяются в релизах форка: сборка подписана другим ключом, и APK оригинального проекта поверх неё не установится.
+
 ## [5.0.1] - 2026-12-13
 
 ### Новое
@@ -1766,7 +1776,8 @@
 ### Removed
 - `fallbackToDestructiveMigration`.
 
-[Unreleased]: https://github.com/AndyShaman/BYDMate/compare/v5.0.1...HEAD
+[Unreleased]: https://github.com/BlaCatRUz/BYDMate/compare/v5.0.1.1...HEAD
+[5.0.1.1]: https://github.com/BlaCatRUz/BYDMate/compare/v5.0.1...v5.0.1.1
 [5.0.1]: https://github.com/AndyShaman/BYDMate/compare/v5.0.0...v5.0.1
 [5.0.0]: https://github.com/AndyShaman/BYDMate/compare/v4.7.1...v5.0.0
 [4.7.1]: https://github.com/AndyShaman/BYDMate/compare/v4.7.0...v4.7.1

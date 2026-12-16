@@ -31,8 +31,10 @@ android {
         // on DiLink Android 12 (requestLegacyExternalStorage works).
         // targetSdk 30+ would break listFiles() on /storage/emulated/0/energydata/
         targetSdk = 29
-        versionCode = 538
-        versionName = "5.0.1"
+        // Fork builds: upstream versionCode * 100 + fork build number; versionName adds a fourth
+        // numeric part, because UpdateChecker and UpdateApkCleanup compare numeric parts only.
+        versionCode = 53801
+        versionName = "5.0.1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
