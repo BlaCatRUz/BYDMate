@@ -15,6 +15,7 @@ import com.bydmate.app.diagnostics.Trace
 import com.bydmate.app.diagnostics.TraceArea
 import com.bydmate.app.helper.HelperBinderHolder
 import com.bydmate.app.helper.DisplayDevice
+import com.bydmate.app.helper.DisplayWindow
 import com.bydmate.app.helper.HelperBinderProtocol
 import com.bydmate.app.helper.dtc.DtcScanStatus
 import com.bydmate.app.helper.dtc.FirmwareStatus
@@ -434,6 +435,12 @@ interface HelperClient {
      * The default keeps test doubles and foreign implementations on the "unsupported" side.
      */
     suspend fun activateClusterDisplay(): Int? = HelperBinderProtocol.CLUSTER_ACTIVATION_UNSUPPORTED
+
+    /**
+     * Windows WindowManager holds on [displayId], read by the daemon under shell uid. Null when the
+     * daemon is unreachable, too old to know the TX, or answered a failure status.
+     */
+    suspend fun listDisplayWindows(displayId: Int): List<DisplayWindow>? = null
 
     /** Write [value] to Settings.Global [key] via `settings put global` under shell uid.
      *  Daemon-whitelisted to sentrymode_enabled_switch and enable_freeform_support. */
@@ -1004,6 +1011,25 @@ open class HelperClientImpl @Inject constructor() : HelperClient {
                     id, name, width, height, densityDpi,
                     ownerPkg.ifEmpty { null }, ownerUid,
                     flags.split(",").filter { f -> f.isNotBlank() },
+                )
+            }
+            out
+        }
+
+    // Same budget as listDisplays: one `dumpsys` under the daemon's own 4 s bound.
+    override suspend fun listDisplayWindows(displayId: Int): List<DisplayWindow>? =
+        transactParsed(HelperBinderProtocol.TX_LIST_DISPLAY_WINDOWS, { it.writeInt(displayId) },
+            timeoutMs = LIST_DISPLAYS_TIMEOUT_MS) { reply ->
+            if (reply.dataAvail() < 8) return@transactParsed null
+            val status = reply.readInt()
+            val count = reply.readInt()
+            if (status != 0 || count < 0) return@transactParsed null
+            val out = ArrayList<DisplayWindow>()
+            repeat(count) {
+                if (reply.dataAvail() <= 0) return@transactParsed null
+                out += DisplayWindow(
+                    pkg = reply.readString().orEmpty(), uid = reply.readInt(),
+                    activity = reply.readInt() == 1, visible = reply.readInt() == 1,
                 )
             }
             out

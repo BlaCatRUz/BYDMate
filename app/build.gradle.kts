@@ -33,8 +33,8 @@ android {
         targetSdk = 29
         // Fork builds: upstream versionCode * 100 + fork build number; versionName adds a fourth
         // numeric part, because UpdateChecker and UpdateApkCleanup compare numeric parts only.
-        versionCode = 53801
-        versionName = "5.0.1.1"
+        versionCode = 53802
+        versionName = "5.0.1.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

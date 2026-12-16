@@ -7,6 +7,7 @@ import com.bydmate.app.R
 import com.bydmate.app.data.vehicle.FreeformLaunchResult
 import com.bydmate.app.data.vehicle.HelperBootstrap
 import com.bydmate.app.data.vehicle.HelperClient
+import com.bydmate.app.data.vehicle.SplitTaskState
 import com.bydmate.app.helper.HelperBinderProtocol
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -21,6 +22,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowChoreographer
 import org.robolectric.shadows.ShadowDisplayManager
 import org.robolectric.shadows.ShadowSettings
@@ -130,6 +132,25 @@ class ClusterProjectionActivationTest {
     }
 
     @Test
+    @Config(sdk = [29])
+    fun `start remembers the cluster display when the projected app sits in another app's window`() {
+        addedDisplayId = ShadowDisplayManager.addDisplay("w1920dp-h720dp", "fission_bg_xdjaVirtualSurface")
+        val helper = mockk<HelperClient>(relaxed = true)
+        coEvery { helper.getTaskState(any()) } returns SplitTaskState(20, 1, 0, 0, 897, 515, displayId = 77)
+        coEvery {
+            helper.launchFreeform(any(), any(), any(), any(), any(), any(), any())
+        } returns FreeformLaunchResult.OK
+
+        ClusterProjectionManager.setMode(context, ClusterMode.FULLSCREEN, helper, bootstrap())
+        drain { field("projectedPackage").get(ClusterProjectionManager) != null }
+
+        val handBack = field("handBack").get(ClusterProjectionManager) as ClusterHandBack
+        val remembered = ClusterHandBack::class.java.getDeclaredField("clusterDisplayId")
+            .apply { isAccessible = true }.getInt(handBack)
+        assertEquals(addedDisplayId, remembered)
+    }
+
+    @Test
     fun `sent activation without a display restores the native cluster`() {
         val helper = mockk<HelperClient>(relaxed = true)
         coEvery { helper.activateClusterDisplay() } returns HelperBinderProtocol.CLUSTER_ACTIVATION_SENT
@@ -172,6 +193,7 @@ class ClusterProjectionActivationTest {
             (f.get(ClusterProjectionManager) as? Job)?.cancel()
             f.set(ClusterProjectionManager, null)
         }
+        (field("handBack").get(ClusterProjectionManager) as ClusterHandBack).clear()
         field("currentMode").set(ClusterProjectionManager, ClusterMode.OFF)
         field("lastFailure").set(ClusterProjectionManager, null)
         field("projectedPackage").set(ClusterProjectionManager, null)

@@ -8,6 +8,13 @@
 
 ## [Unreleased]
 
+## [5.0.1.2] - 2026-12-17
+
+Неофициальная сборка форка BlaCatRUz/BYDMate на основе BYDMate 5.0.1.
+
+### Исправления
+- DiLink 3.0 со сторонним лончером: если выводимое на приборку приложение (например, навигатор) было открыто в окне лончера, а на приборке были виджеты лончера, после возврата приложение снова встаёт в своё окно, а виджеты возвращаются на приборку. Раньше приложение открывалось на весь экран, а приборка переключалась на штатный вид.
+
 ## [5.0.1.1] - 2026-12-16
 
 Неофициальная сборка форка BlaCatRUz/BYDMate на основе BYDMate 5.0.1.
@@ -1776,7 +1783,8 @@
 ### Removed
 - `fallbackToDestructiveMigration`.
 
-[Unreleased]: https://github.com/BlaCatRUz/BYDMate/compare/v5.0.1.1...HEAD
+[Unreleased]: https://github.com/BlaCatRUz/BYDMate/compare/v5.0.1.2...HEAD
+[5.0.1.2]: https://github.com/BlaCatRUz/BYDMate/compare/v5.0.1.1...v5.0.1.2
 [5.0.1.1]: https://github.com/BlaCatRUz/BYDMate/compare/v5.0.1...v5.0.1.1
 [5.0.1]: https://github.com/AndyShaman/BYDMate/compare/v5.0.0...v5.0.1
 [5.0.0]: https://github.com/AndyShaman/BYDMate/compare/v4.7.1...v5.0.0

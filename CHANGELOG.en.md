@@ -8,6 +8,13 @@ Full releases with APK builds: <https://github.com/AndyShaman/BYDMate/releases>.
 
 ## [Unreleased]
 
+## [5.0.1.2] - 2026-12-17
+
+Unofficial build of the BlaCatRUz/BYDMate fork, based on BYDMate 5.0.1.
+
+### Fixed
+- DiLink 3.0 with a third-party launcher: when the projected app (a navigator, for example) was open in the launcher's window and the launcher's widgets were on the cluster, bringing the app back now returns it to that window and the widgets to the cluster. Before, the app opened fullscreen and the cluster switched to its stock view.
+
 ## [5.0.1.1] - 2026-12-16
 
 Unofficial build of the BlaCatRUz/BYDMate fork, based on BYDMate 5.0.1.
@@ -371,7 +378,8 @@ Unofficial build of the BlaCatRUz/BYDMate fork, based on BYDMate 5.0.1.
 - Maneuver arrow on HUD and cluster: clears properly after passing a turn and no longer disappears while stopped when the navigator is quiet (#294, #301).
 - Floating widget on cars where the cluster and projection displays run as separate apps (Leopard 8, DiLink 5.1): their background windows are no longer treated as foreground app switches on the center screen (#303).
 
-[Unreleased]: https://github.com/BlaCatRUz/BYDMate/compare/v5.0.1.1...HEAD
+[Unreleased]: https://github.com/BlaCatRUz/BYDMate/compare/v5.0.1.2...HEAD
+[5.0.1.2]: https://github.com/BlaCatRUz/BYDMate/compare/v5.0.1.1...v5.0.1.2
 [5.0.1.1]: https://github.com/BlaCatRUz/BYDMate/compare/v5.0.1...v5.0.1.1
 [5.0.1]: https://github.com/AndyShaman/BYDMate/compare/v5.0.0...v5.0.1
 [5.0.0]: https://github.com/AndyShaman/BYDMate/compare/v4.7.1...v5.0.0

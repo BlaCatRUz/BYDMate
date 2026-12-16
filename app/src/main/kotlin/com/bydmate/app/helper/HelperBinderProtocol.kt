@@ -800,6 +800,17 @@ object HelperBinderProtocol {
      */
     val TX_ACTIVATE_CLUSTER_DISPLAY: Int = IBinder.FIRST_CALL_TRANSACTION + 78  // 79
 
+    /**
+     * Windows WindowManager holds on one display (`dumpsys window windows`), so the end of a
+     * projection can tell whether another app draws on the cluster. Read-only, one bounded dumpsys.
+     *
+     * Request: [int displayId]
+     * Reply:   [int status (0 = ok, -1 = failed), int count, count x (String pkg, int uid,
+     *          int activity (0|1), int visible (0|1))]
+     * An old daemon without this handler makes transact return false → client returns null.
+     */
+    val TX_LIST_DISPLAY_WINDOWS: Int = IBinder.FIRST_CALL_TRANSACTION + 79  // 80
+
     /** TX_ACTIVATE_CLUSTER_DISPLAY outcomes. 0 is deliberately unused: it is what a relaxed test
      *  double answers, and it must never read as "commands were sent". */
     const val CLUSTER_ACTIVATION_SENT = 1

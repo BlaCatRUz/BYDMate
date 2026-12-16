@@ -517,6 +517,8 @@ fun main(args: Array<String>) {
                     reply?.writeInt(-1); reply?.writeString(""); reply?.writeString(""); true
                 }
 
+                HelperBinderProtocol.TX_LIST_DISPLAY_WINDOWS -> handleListDisplayWindows(data, reply)
+
                 HelperBinderProtocol.TX_PUT_GLOBAL_SETTING -> runCatching {
                     val key = data.readString() ?: ""
                     val value = data.readInt()
@@ -1350,6 +1352,34 @@ internal fun autoContainerCall(cmd: Int, exec: (String, String) -> Int): Boolean
     return AUTO_CONTAINER_SERVICES.any { svc ->
         exec("service call $svc 2 i32 1000 i32 \"$1\" s16 \"\"", cmd.toString()) == 0
     }
+}
+
+/**
+ * TX_LIST_DISPLAY_WINDOWS reply. The dump is narrowed by grep to the lines
+ * [ClusterDisplayDiag.displayWindows] reads: the full one runs to hundreds of kilobytes.
+ */
+private fun handleListDisplayWindows(data: Parcel, reply: Parcel?): Boolean {
+    val windows = runCatching {
+        val displayId = data.readInt()
+        val raw = shExecBounded(
+            "dumpsys window windows | grep -E " +
+                "'Window #|mDisplayId=|mOwnerUid=|mAppToken=|mHasSurface=|isVisible='",
+            maxBytes = 256 * 1024,
+        )
+        ClusterDisplayDiag.displayWindows(raw, displayId).also { found ->
+            android.util.Log.i("bydmate_helper", "TX_LIST_DISPLAY_WINDOWS display=$displayId " +
+                "dump=${raw.length} chars: $found".take(600))
+        }
+    }.getOrNull()
+    reply?.writeInt(if (windows != null) 0 else -1)
+    reply?.writeInt(windows?.size ?: 0)
+    windows?.forEach { w ->
+        reply?.writeString(w.pkg)
+        reply?.writeInt(w.uid)
+        reply?.writeInt(if (w.activity) 1 else 0)
+        reply?.writeInt(if (w.visible) 1 else 0)
+    }
+    return true
 }
 
 /**

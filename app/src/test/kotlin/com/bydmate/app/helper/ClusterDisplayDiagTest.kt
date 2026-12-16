@@ -300,6 +300,48 @@ class ClusterDisplayDiagTest {
         assertTrue(ClusterDisplayDiag.wmDisplayLines("").isEmpty())
     }
 
+    // --- Windows of one display (TX_LIST_DISPLAY_WINDOWS) ---
+
+    private val launcher = DisplayWindow("launcher", 10066, activity = true, visible = true)
+
+    private fun dump(
+        w: DisplayWindow, display: Int, surface: Boolean = w.visible, isVisible: Boolean = w.visible,
+    ) = """
+        |  Window #1 Window{a1b2c3 u0 ${w.pkg}/.Main}:
+        |    mDisplayId=$display stackId=12 mSession=Session{1 2:u0a66} mClient=android.os.BinderProxy@1
+        |    mOwnerUid=${w.uid} mShowToOwnerOnly=true package=${w.pkg} appop=NONE
+        |${if (w.activity) "    mAppToken=AppWindowToken{d4 token=Token{e5 ActivityRecord{f6 u0 x/.Y t9}}}" else ""}
+        |    mHasSurface=$surface isReadyForDisplay()=$isVisible mWindowRemovalAllowed=false
+        |    isOnScreen=$isVisible
+        |    isVisible=$isVisible
+    """.trimMargin()
+
+    @Test
+    fun `display windows keeps the asked display and tells activities, overlays and hidden ones apart`() {
+        val overlay = DisplayWindow("other", 10070, activity = false, visible = true)
+        val covered = DisplayWindow("projected", 10062, activity = true, visible = false)
+        val noSurface = DisplayWindow("ghost", 10071, activity = true, visible = false)
+        val raw = listOf(
+            dump(DisplayWindow("com.android.systemui", 10020, activity = false, visible = true), 0),
+            dump(launcher, 3),
+            dump(overlay, 3),
+            dump(covered, 3),
+            dump(noSurface, 3, surface = false, isVisible = true),
+            dump(launcher, 33),
+        ).joinToString("\n")
+        assertEquals(
+            listOf(launcher, overlay, covered, noSurface),
+            ClusterDisplayDiag.displayWindows(raw, 3),
+        )
+    }
+
+    @Test
+    fun `display windows drops a window cut off by a truncated dump`() {
+        val cut = dump(launcher, 3).substringBefore("    isVisible=")
+        assertTrue(ClusterDisplayDiag.displayWindows(cut, 3).isEmpty())
+        assertTrue(ClusterDisplayDiag.displayWindows("", 3).isEmpty())
+    }
+
     /** `dumpsys activity activities` on Android 10: the plural header line precedes the blob. */
     private val ACTIVITIES = """
         Display #0 (activities from top to bottom):

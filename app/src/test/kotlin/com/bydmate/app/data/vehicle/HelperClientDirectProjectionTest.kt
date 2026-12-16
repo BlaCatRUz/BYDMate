@@ -3,6 +3,7 @@ package com.bydmate.app.data.vehicle
 import android.os.IBinder
 import android.os.IInterface
 import android.os.Parcel
+import com.bydmate.app.helper.DisplayWindow
 import com.bydmate.app.helper.HelperBinderProtocol
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
@@ -146,6 +147,35 @@ class HelperClientDirectProjectionTest {
         assertEquals(2, diag!!.displays.size)
         assertEquals("1: init=1920x720 320dpi base=1920x720 160dpi", diag.displays[1])
         assertEquals(1, diag.taskConfig.size)
+    }
+
+    @Test
+    fun `listDisplayWindows sends the display and reads every window`() = runBlocking {
+        var code = -1; var display = -1
+        val binder = object : FakeIBinder() {
+            override fun transact(c: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
+                code = c
+                data.setDataPosition(0)
+                data.enforceInterface(HelperBinderProtocol.DESCRIPTOR)
+                display = data.readInt()
+                reply!!.writeInt(0); reply.writeInt(2)
+                reply.writeString("launcher"); reply.writeInt(10066); reply.writeInt(1); reply.writeInt(1)
+                reply.writeString("other"); reply.writeInt(10070); reply.writeInt(0); reply.writeInt(0)
+                reply.setDataPosition(0)
+                return true
+            }
+        }
+        val windows = clientWith(binder).listDisplayWindows(3)
+        assertEquals(HelperBinderProtocol.TX_LIST_DISPLAY_WINDOWS, code)
+        assertEquals(3, display)
+        assertEquals(
+            listOf(
+                DisplayWindow("launcher", 10066, activity = true, visible = true),
+                DisplayWindow("other", 10070, activity = false, visible = false),
+            ),
+            windows,
+        )
+        assertEquals(null, clientWith(null).listDisplayWindows(3))
     }
 
     @Test

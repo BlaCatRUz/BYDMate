@@ -280,6 +280,9 @@ object ClusterProjectionManager {
     @Volatile
     private var directDensityApplied: Int = -1
 
+    /** Returns the cluster and the projected app to the launcher they were taken from (DiLink 3.0). */
+    private val handBack = ClusterHandBack(::log)
+
     /** Post-move liveness watch of the direct projection (#134); see [armDirectDeathWatch]. */
     private var directDeathWatchJob: Job? = null
     // PROJECT_MEDIA has no app-side query API (unlike SYSTEM_ALERT_WINDOW / canDrawOverlays),
@@ -567,6 +570,7 @@ object ClusterProjectionManager {
         if (currentMode == ClusterMode.OFF || projectedPackage != pkg) return@withLock false
         Log.i(TAG, "endProjectionForPkg: $pkg is on the cluster — ending projection before the split launch")
         log("setMode $currentMode -> OFF (reason=split_takeover pkg=$pkg)")
+        handBack.clear()  // a Home press here would land on top of the split being opened
         applyModeLocked(context.applicationContext, ClusterMode.OFF, helper, bootstrap)
         true
     }
@@ -970,6 +974,7 @@ object ClusterProjectionManager {
         directDeathWatchJob = null
         when (mode) {
             ClusterMode.OFF -> {
+                val pkg = projectedPackage ?: targetPackage(context)
                 pullBackToMain(context, helper, focus = true)
                 hideOverlay(helper)
                 projectedPackage = null
@@ -977,7 +982,15 @@ object ClusterProjectionManager {
                 currentMode = ClusterMode.OFF
                 lastFailure = null
                 frame?.restore(helper, ClusterFrameUi7.Owner.PROJECTION)
-                if (autoContainerEnabled(context)) powerDownCompositor(context, helper)
+                val auto = autoContainerEnabled(context)
+                if (handBack.finish(helper, pkg, checkCluster = auto)) {
+                    // The compositor now serves the other app: no power-down is owed, neither here
+                    // nor by the boot recovery.
+                    context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                        .edit().putBoolean(KEY_COMPOSITOR_POWERED, false).apply()
+                } else if (auto) {
+                    powerDownCompositor(context, helper)
+                }
             }
             ClusterMode.FULLSCREEN -> {
                 // Marks the window where the compositor is already powered up but overlayView /
@@ -1014,6 +1027,7 @@ object ClusterProjectionManager {
     private suspend fun failProjectionLocked(context: Context, helper: HelperClient, failure: String) {
         Log.e(TAG, "projection failed; falling back to OFF")
         log("projection failed ($failure); falling back to OFF")
+        handBack.clear()
         pullBackToMain(context, helper, focus = true)
         projectedPackage = null
         sessionPreferFull = null
@@ -1347,6 +1361,10 @@ object ClusterProjectionManager {
             "\"${target.name}\" ${clusterWidth}x$clusterHeight dpi=$clusterDensityDpi " +
             "prefer_full=$sessionPreferFull")
         if (daemonOnly) log("transport=direct (forced: display invisible to app uid)")
+        // Only a fresh start knows where the app came from; a rebuild finds it on the cluster.
+        if (currentMode == ClusterMode.OFF) {
+            handBack.begin(helper, target.displayId, target.name, targetPackage(context))
+        }
         // The compositor power-up moves BELOW the placement in the daemon-only case (see the
         // direct block): with no overlay to fall back on, a 16 sent before a placement that then
         // fails would leave the cluster in projection mode with nobody drawing on it.

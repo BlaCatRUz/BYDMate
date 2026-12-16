@@ -21,6 +21,12 @@ data class DisplayDevice(
 )
 
 /**
+ * One window out of `dumpsys window windows` (TX_LIST_DISPLAY_WINDOWS). [activity] = it belongs to
+ * an activity rather than to an overlay; [visible] = it has a surface and WindowManager shows it.
+ */
+data class DisplayWindow(val pkg: String, val uid: Int, val activity: Boolean, val visible: Boolean)
+
+/**
  * Pure line-filtering core of the cluster-display diagnostic snapshot (TX_CLUSTER_DISPLAY_DIAG).
  *
  * The daemon only runs the commands and logs; every decision about what is worth keeping out of a
@@ -94,6 +100,10 @@ internal object ClusterDisplayDiag {
 
     /** `  Display: mDisplayId=1` — the header of one display block of `dumpsys window displays`. */
     private val WM_DISPLAY_HEADER = Regex("""Display:\s+mDisplayId=(\d+)""")
+
+    /** `mDisplayId=3 stackId=12 mSession=…` and `mOwnerUid=10066 … package=<pkg> appop=…`. */
+    private val WINDOW_DISPLAY = Regex("""^mDisplayId=(\d+)""")
+    private val WINDOW_OWNER = Regex("""^mOwnerUid=(\d+) .*\bpackage=(\S+)""")
 
     /** `* ActivityRecord{a1b2c3 u0 pkg/.Cls t4075}` — the brace body, up to the closing brace or
      *  the end of a truncated line. */
@@ -247,6 +257,37 @@ internal object ClusterDisplayDiag {
             }
         }
         return out
+    }
+
+    /**
+     * Windows on [displayId] out of `dumpsys window windows` (TX_LIST_DISPLAY_WINDOWS). Field
+     * names are those of AOSP 10 `WindowState.dump`; `isVisible=` closes every block, so a window
+     * cut off by a truncated dump is dropped rather than reported as invisible.
+     */
+    fun displayWindows(raw: String, displayId: Int): List<DisplayWindow> {
+        val out = ArrayList<DisplayWindow>()
+        var block = ArrayList<String>()
+        for (line in raw.lines().map { it.trim() }) {
+            if (line.startsWith("Window #")) block = ArrayList()
+            block += line
+            if (line.startsWith("isVisible=")) {
+                windowOn(block, displayId)?.let { out += it }
+                block = ArrayList()
+            }
+        }
+        return out
+    }
+
+    private fun windowOn(block: List<String>, displayId: Int): DisplayWindow? {
+        val display = block.firstNotNullOfOrNull { WINDOW_DISPLAY.find(it) }?.groupValues?.get(1)
+        val owner = block.firstNotNullOfOrNull { WINDOW_OWNER.find(it) }
+        if (display?.toIntOrNull() != displayId || owner == null) return null
+        return DisplayWindow(
+            pkg = owner.groupValues[2],
+            uid = owner.groupValues[1].toIntOrNull() ?: return null,
+            activity = block.any { it.startsWith("mAppToken=AppWindowToken") },
+            visible = block.any { it.startsWith("mHasSurface=true") } && block.last() == "isVisible=true",
+        )
     }
 
     /**
